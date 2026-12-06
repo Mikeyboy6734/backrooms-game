@@ -1,0 +1,2 @@
+BACKROOMS: LOST SIGNAL — game code: MIT License. Do whatever you want with it, have fun.
+three.js (public/lib) — MIT License, Copyright 2010-2026 three.js authors (see public/lib/THREE-LICENSE.txt).

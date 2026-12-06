@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="theme-color" content="#151208">
+<title>BACKROOMS: LOST SIGNAL</title>
+<link rel="stylesheet" href="css/style.css">
+<script type="importmap">
+{ "imports": { "three": "./lib/three.module.js", "three/addons/": "./lib/addons/" } }
+</script>
+</head>
+<body>
+<div id="game"></div>
+
+<!-- danger overlay works even when post effects are off -->
+<div id="vignette"></div>
+<div id="flash-overlay"></div>
+
+<!-- ====================== HUD ====================== -->
+<div id="hud" class="hidden">
+  <div id="hud-tl">
+    <div class="hud-title"><span id="hud-level">LEVEL 0</span> <span id="hud-round"></span></div>
+    <div id="hud-room"></div>
+    <div id="hud-obj"></div>
+    <div><span class="lbl">FUSES</span> <span id="hud-fuses">0/3</span></div>
+    <div><span class="lbl">TEAM LIVES</span> <span id="hud-lives">5</span></div>
+    <div><span class="lbl">SIGNAL</span> <span id="hud-signal">▯▯▯▯▯</span></div>
+  </div>
+  <div id="hud-tr"><div id="hud-fps"></div></div>
+  <div id="feed"></div>
+  <div id="crosshair"></div>
+  <div id="prompt"></div>
+  <div id="hud-bl">
+    <div class="bar"><span class="lbl">STAMINA</span><div class="track"><div id="bar-stam" class="fill stam"></div></div></div>
+    <div class="bar"><span class="lbl">SANITY</span><div class="track"><div id="bar-san" class="fill san"></div></div></div>
+    <div class="bar"><span class="lbl">BATTERY</span><div class="track"><div id="bar-bat" class="fill bat"></div></div></div>
+    <div id="hud-inv">ALMOND WATER x<span id="hud-water">0</span> <span class="key" id="key-drink">Q</span></div>
+  </div>
+  <div id="rec"><span class="dot"></span> REC <span id="rec-time">00:00:00</span></div>
+  <div id="osd" class="hidden"><div id="osd-sp">SP</div><div id="osd-time">AM 3:00:00</div><div id="osd-date">DEC. 04 1996</div></div>
+  <div id="chat">
+    <div id="chat-log"></div>
+    <input id="chat-input" maxlength="160" placeholder="Say something... (Enter to send)" autocomplete="off">
+  </div>
+  <div id="playerlist" class="hidden"></div>
+</div>
+
+<!-- ====================== TOUCH CONTROLS (phones + tablets) ====================== -->
+<div id="touch" class="hidden">
+  <div id="stick-zone"><div id="stick-base"><div id="stick-knob"></div></div><div id="stick-hint">MOVE</div></div>
+  <div id="look-zone"><div id="look-hint">DRAG TO LOOK</div></div>
+  <div id="touch-top">
+    <button data-act="chat" class="tbtn sm">💬</button>
+    <button data-act="list" class="tbtn sm">👥</button>
+    <button data-act="menu" class="tbtn sm pause-btn">II</button>
+  </div>
+  <div id="touch-btns">
+    <button data-act="drink" class="tbtn">DRINK</button>
+    <button data-act="flash" class="tbtn">LIGHT</button>
+    <button data-act="use" class="tbtn big">USE</button>
+    <button data-act="crouch" class="tbtn">DUCK</button>
+    <button data-act="run" class="tbtn">RUN</button>
+  </div>
+  <div id="rotate-hint">↻ Turn your phone sideways for a bigger view</div>
+</div>
+
+<!-- ====================== OVERLAYS ====================== -->
+<div id="big-msg" class="hidden"><div id="big-title"></div><div id="big-sub"></div></div>
+
+<div id="click-to-play" class="hidden">
+  <div class="ctp-box">CLICK TO ENTER THE BACKROOMS<small>WASD move · Mouse look · Shift run · C crouch · F flashlight · E use · Q drink · T chat · Tab players · Esc menu<br>Touch screen or game controller? Just use it!</small></div>
+</div>
+
+<div id="loading" class="hidden"><div class="load-box"><div class="spinner"></div><div id="load-text">Noclipping out of reality...</div></div></div>
+
+<!-- ====================== MAIN MENU ====================== -->
+<div id="menu" class="panel-wrap">
+  <div class="menu-box">
+    <h1 class="logo">BACKROOMS<span>LOST SIGNAL</span></h1>
+    <p class="tagline">You noclipped out of reality. Find the fuses. Power the EXIT. Don't let it see you.</p>
+    <div class="form">
+      <label>Your name <input id="in-name" maxlength="16" placeholder="Wanderer"></label>
+      <label>Color <div id="swatches"></div></label>
+      <label>Room code <input id="in-room" maxlength="12" placeholder="LEVEL0"></label>
+      <label>Start at <select id="in-level"></select></label>
+      <label>Difficulty <select id="in-diff">
+        <option value="easy">😌 EASY — more lives, slower entity</option>
+        <option value="normal">😐 NORMAL</option>
+        <option value="hard">😨 HARD — fewer lives, it sees better</option>
+        <option value="nightmare">💀 NIGHTMARE — 1 life each, fast</option>
+      </select></label>
+      <label class="adv">Server <input id="in-server" placeholder="(this server)"></label>
+    </div>
+    <div class="btns">
+      <button id="btn-join" class="big">🌐 PLAY MULTIPLAYER</button>
+      <button id="btn-solo" class="big alt">👤 PLAY SOLO</button>
+    </div>
+    <div class="btns small">
+      <button id="btn-settings">⚙️ SETTINGS</button>
+      <button id="btn-howto">❓ HOW TO PLAY</button>
+      <button id="btn-vr" class="hidden">🥽 VR MODE: OFF</button>
+    </div>
+    <div id="menu-status"></div>
+    <div id="vr-note" class="hidden"></div>
+  </div>
+</div>
+
+<!-- ====================== PAUSE ====================== -->
+<div id="pause" class="panel-wrap hidden">
+  <div class="menu-box small-box">
+    <h2>PAUSED</h2>
+    <p class="muted" id="pause-note">The game keeps going for your friends!</p>
+    <div class="btns col">
+      <button id="btn-resume" class="big">▶ RESUME</button>
+      <button id="btn-pvr" class="hidden">🥽 ENTER VR</button>
+      <button id="btn-psettings">⚙️ SETTINGS</button>
+      <button id="btn-phowto">❓ HOW TO PLAY</button>
+      <button id="btn-leave" class="danger">🚪 LEAVE GAME</button>
+    </div>
+  </div>
+</div>
+
+<!-- ====================== SETTINGS ====================== -->
+<div id="settings" class="panel-wrap hidden">
+  <div class="menu-box wide">
+    <h2>SETTINGS</h2>
+    <div id="settings-body"></div>
+    <div class="btns"><button id="btn-settings-close" class="big">✔ DONE</button></div>
+  </div>
+</div>
+
+<!-- ====================== HOW TO ====================== -->
+<div id="howto" class="panel-wrap hidden">
+  <div class="menu-box wide">
+    <h2>HOW TO PLAY</h2>
+    <div class="howto-grid">
+      <div>
+        <h3>🎯 Goal</h3>
+        <p>Find the glowing orange <b>FUSES</b> hidden in the maze. Every fuse your team finds lights up the <b>fuse box</b> next to the exit. When all its lights are green, the red <b>EXIT</b> sign turns green. Find the exit door and press <b>E</b> to escape!</p>
+        <p>The <b>SIGNAL</b> meter gets stronger when you're close to a fuse (or the open exit).</p>
+        <h3>👁️ The Entity</h3>
+        <p>Something tall and black walks these halls. If it sees you it will chase you. <b>Break line of sight</b> by turning corners. Crouching and staying in the dark makes you harder to spot. Running is loud!</p>
+        <p>If it catches you, the team loses a life and you come back after 10 seconds. Out of lives = level lost.</p>
+      </div>
+      <div>
+        <h3>🧠 Survive</h3>
+        <p><b>Sanity</b> drops in the dark and near the entity. Low sanity = scary visions and the entity notices you more. Drink <b>Almond Water</b> (Q) to restore it.</p>
+        <p><b>Batteries</b> recharge your flashlight. Stay near friends to stay calm.</p>
+        <h3>🎮 Controls</h3>
+        <table class="keys three">
+          <tr><th></th><th>⌨️ Keyboard</th><th>📱 Touch</th><th>🎮 Controller</th><th>🥽 VR</th></tr>
+          <tr><td>Move</td><td>WASD / Arrows</td><td>Left side stick</td><td>Left stick</td><td>Left stick / walk for real</td></tr>
+          <tr><td>Look</td><td>Mouse</td><td>Drag right side</td><td>Right stick</td><td>Your head · right stick turns</td></tr>
+          <tr><td>Run</td><td>Shift</td><td>RUN / push stick far</td><td>RT / click L-stick</td><td>Left trigger / click L-stick</td></tr>
+          <tr><td>Crouch</td><td>C / Ctrl</td><td>DUCK</td><td>B / hold LT</td><td>Duck for real / B</td></tr>
+          <tr><td>Flashlight</td><td>F</td><td>LIGHT</td><td>X</td><td>Right trigger (aim it!)</td></tr>
+          <tr><td>Use exit</td><td>E</td><td>USE</td><td>A</td><td>A</td></tr>
+          <tr><td>Drink</td><td>Q</td><td>DRINK</td><td>Y</td><td>X</td></tr>
+          <tr><td>Chat</td><td>T / Enter</td><td>💬</td><td>—</td><td>—</td></tr>
+          <tr><td>Players</td><td>Tab</td><td>👥</td><td>hold Back/View</td><td>—</td></tr>
+          <tr><td>Menu</td><td>Esc</td><td>⏸</td><td>Start/Menu</td><td>hold Y = leave VR</td></tr>
+        </table>
+        <p class="muted">Works on PCs, Macs, Chromebooks, phones, tablets, game controllers and VR headsets (Quest, Pico, Vive, Index...). In VR your fuses + battery are on a screen on your left wrist. Left-handed? Swap hands in Settings → VR.</p>
+      </div>
+    </div>
+    <div class="btns"><button id="btn-howto-close" class="big">GOT IT</button></div>
+  </div>
+</div>
+
+<!-- yellow box that shows which button a game controller is on -->
+<div id="pad-cursor" class="hidden"></div>
+
+<div id="err" class="hidden"></div>
+
+<script>
+  // very old browsers can't load the game (needs "import maps": Chrome/Edge 89+, Firefox 108+, Safari 16.4+)
+  if (!(window.HTMLScriptElement && HTMLScriptElement.supports && HTMLScriptElement.supports('importmap'))) {
+    var e0 = document.getElementById('err');
+    e0.classList.remove('hidden');
+    e0.textContent = '😢 This browser is too old for the game. Please update it (or use Chrome, Edge, Firefox or Safari).';
+  }
+  // show errors on screen so they're easy to report
+  window.addEventListener('error', function (e) {
+    var el = document.getElementById('err');
+    el.classList.remove('hidden');
+    el.textContent = 'Error: ' + (e.message || e.error) + '  (' + (e.filename || '').split('/').pop() + ':' + e.lineno + ')';
+  });
+</script>
+<script type="module" src="js/main.js"></script>
+<noscript>This game needs JavaScript turned on.</noscript>
+</body>
+</html>
