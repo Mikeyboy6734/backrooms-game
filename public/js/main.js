@@ -359,6 +359,12 @@ function serverURL() {
 
   try {
     const u = new URL(s);
+    // A one-word saved value such as the old placeholder "agg" is not a
+    // public hostname. Fall back to this Railway service's own domain so the
+    // browser connects to wss://<current-host>/ws instead of wss://agg/ws.
+    if (!u.hostname.includes('.') && u.hostname !== 'localhost' && u.hostname !== '127.0.0.1') {
+      return `${location.protocol === 'https:' ? 'wss:' : 'ws:'}//${location.host}/ws`;
+    }
     if (location.protocol === 'https:' && u.protocol === 'ws:') u.protocol = 'wss:';
     if (u.protocol === 'https:') u.protocol = 'wss:';
     if (u.protocol === 'http:') u.protocol = 'ws:';
